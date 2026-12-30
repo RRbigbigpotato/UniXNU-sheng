@@ -160,6 +160,14 @@ jobs:
           DEVELOPER_DIR="$XCODE_DEV" xcodebuild -version
           DEVELOPER_DIR="$XCODE_DEV" xcrun --sdk iphoneos --show-sdk-version
 
+      - name: Cache LLD build
+        uses: actions/cache@v4
+        with:
+          path: |
+            ${{ runner.temp }}/llvm-project/cmake
+            ${{ runner.temp }}/llvm-project/lld
+            ${{ runner.temp }}/lld-build
+          key: unixnu-pr308-lld20-intel-v1
       - name: tools
         run: |
           brew install dtc bison blacktop/tap/ipsw
@@ -198,10 +206,11 @@ jobs:
           mkdir -p "$GLSLANG_DIR"
           curl -fsSL https://github.com/KhronosGroup/glslang/releases/download/16.7.0/glslang-16.7.0-macos-universal-release.zip -o "$RUNNER_TEMP/glslang.zip"
           tar -xf "$RUNNER_TEMP/glslang.zip" -C "$GLSLANG_DIR"
-          GLSLANG_BIN="$(find "$GLSLANG_DIR" -type f -name glslangValidator | head -n 1)"
-          [ -n "$GLSLANG_BIN" ] || { echo "glslangValidator not found" >&2; exit 1; }
+          GLSLANG_BIN="$(find "$GLSLANG_DIR" -type f -name glslang | head -n 1)"
+          [ -n "$GLSLANG_BIN" ] || { echo "glslang binary not found" >&2; exit 1; }
           chmod +x "$GLSLANG_BIN"
-          echo "$(dirname "$GLSLANG_BIN")" >> "$GITHUB_PATH"
+          ln -sf "$GLSLANG_BIN" "$RUNNER_TEMP/glslangValidator"
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
           rustup toolchain install stable --profile minimal --component rust-src
           rustup default stable
           rustup target add aarch64-apple-darwin
