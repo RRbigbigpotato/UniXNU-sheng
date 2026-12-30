@@ -284,6 +284,7 @@ jobs:
             --ram "${{ inputs.ram }}" \
             --gpu-backend native \
             --unixnu ../UniXNU \
+            --kernel-arg dpu-layers=1 \
             --uefi ../uefi-sheng
 
       - name: Build root storage
