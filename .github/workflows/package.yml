@@ -162,7 +162,7 @@ jobs:
 
       - name: tools
         run: |
-          brew install dtc bison lld@20
+          brew install dtc bison
           LLVM_PREFIX="$(brew --prefix llvm@20)"
           BISON_PREFIX="$(brew --prefix bison)"
           {
@@ -175,8 +175,21 @@ jobs:
           for name in clang llvm-lib llvm-rc llvm-nm llvm-objcopy; do
             ln -sf "$LLVM_PREFIX/bin/$name" "$TOOLCHAIN_DIR/$name"
           done
-          LLD_PREFIX="$(brew --prefix lld@20)"
-          ln -sf "$LLD_PREFIX/bin/lld-link" "$TOOLCHAIN_DIR/lld-link"
+          LLD_SRC="$RUNNER_TEMP/lld-src"
+          LLD_BUILD="$RUNNER_TEMP/lld-build"
+          mkdir -p "$LLD_SRC" "$LLD_BUILD"
+          curl -fsSL https://github.com/llvm/llvm-project/releases/download/llvmorg-20.1.8/lld-20.1.8.src.tar.xz \
+            | tar -xJ -C "$LLD_SRC" --strip-components=1
+          cmake -G Ninja -S "$LLD_SRC" -B "$LLD_BUILD" \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_INSTALL_PREFIX="$RUNNER_TEMP/lld-install" \
+            -DLLVM_DIR="$LLVM_PREFIX/lib/cmake/llvm" \
+            -DLLVM_TARGETS_TO_BUILD=AArch64
+          cmake --build "$LLD_BUILD" -j3
+          LLD_BIN="$(find "$LLD_BUILD" -type f \( -name lld-link -o -name lld \) | head -n 1)"
+          [ -n "$LLD_BIN" ] || { echo "lld binary not found" >&2; exit 1; }
+          chmod +x "$LLD_BIN"
+          ln -sf "$LLD_BIN" "$TOOLCHAIN_DIR/lld-link"
           echo "CLANG_BIN=$TOOLCHAIN_DIR/" >> "$GITHUB_ENV"
           echo "NATIVE_METAL_DIR=$(pwd)/NativeMetal" >> "$GITHUB_ENV"
           echo "UNIXNU_NATIVEMETAL_DIR=$(pwd)/NativeMetal" >> "$GITHUB_ENV"
