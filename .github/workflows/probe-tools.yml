@@ -1,0 +1,20 @@
+name: probe-tools
+on: workflow_dispatch
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    steps:
+      - name: Probe tools
+        run: |
+          sw_vers
+          uname -m
+          for p in brew bison dtc mcopy glslangValidator lld-link llvm-nm llvm-objcopy llvm-lib llvm-rc cmake ninja rustup cargo zstd unifdef ipsw gsed; do
+            echo "$p=$(command -v "$p" || true)"
+          done
+          echo "brew_prefix=$(brew --prefix)"
+          echo "llvm20_prefix=$(brew --prefix llvm@20 2>/dev/null || true)"
+          echo "llvm_prefix=$(brew --prefix llvm 2>/dev/null || true)"
+          for d in /usr/local/opt/llvm@20/bin /usr/local/opt/llvm/bin /usr/local/opt/lld/bin /usr/local/opt/gnu-sed/bin; do
+            echo "DIR $d"
+            ls "$d" 2>/dev/null | grep -E '^(clang|llvm-lib|llvm-rc|llvm-nm|llvm-objcopy|lld|lld-link|ld64.lld|gsed|sed)$' || true
+          done
