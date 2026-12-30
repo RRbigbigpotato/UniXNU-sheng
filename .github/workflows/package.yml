@@ -175,11 +175,12 @@ jobs:
           for name in clang llvm-lib llvm-rc llvm-nm llvm-objcopy; do
             ln -sf "$LLVM_PREFIX/bin/$name" "$TOOLCHAIN_DIR/$name"
           done
-          LLD_SRC="$RUNNER_TEMP/lld-src"
+          LLD_ROOT="$RUNNER_TEMP/llvm-project"
+          LLD_SRC="$LLD_ROOT/lld"
           LLD_BUILD="$RUNNER_TEMP/lld-build"
-          mkdir -p "$LLD_SRC" "$LLD_BUILD"
-          curl -fsSL https://github.com/llvm/llvm-project/releases/download/llvmorg-20.1.8/lld-20.1.8.src.tar.xz \
-            | tar -xJ -C "$LLD_SRC" --strip-components=1
+          mkdir -p "$LLD_ROOT" "$LLD_BUILD"
+          curl -fsSL https://github.com/llvm/llvm-project/releases/download/llvmorg-20.1.8/llvm-project-20.1.8.src.tar.xz \
+            | tar -xJ -C "$LLD_ROOT" --strip-components=1
           cmake -G Ninja -S "$LLD_SRC" -B "$LLD_BUILD" \
             -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_INSTALL_PREFIX="$RUNNER_TEMP/lld-install" \
