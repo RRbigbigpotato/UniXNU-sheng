@@ -194,6 +194,14 @@ jobs:
           echo "CLANG_BIN=$TOOLCHAIN_DIR/" >> "$GITHUB_ENV"
           echo "NATIVE_METAL_DIR=$(pwd)/NativeMetal" >> "$GITHUB_ENV"
           echo "UNIXNU_NATIVEMETAL_DIR=$(pwd)/NativeMetal" >> "$GITHUB_ENV"
+          GLSLANG_DIR="$RUNNER_TEMP/glslang"
+          mkdir -p "$GLSLANG_DIR"
+          curl -fsSL https://github.com/KhronosGroup/glslang/releases/download/16.7.0/glslang-16.7.0-macos-universal-release.zip -o "$RUNNER_TEMP/glslang.zip"
+          tar -xf "$RUNNER_TEMP/glslang.zip" -C "$GLSLANG_DIR"
+          GLSLANG_BIN="$(find "$GLSLANG_DIR" -type f -name glslangValidator | head -n 1)"
+          [ -n "$GLSLANG_BIN" ] || { echo "glslangValidator not found" >&2; exit 1; }
+          chmod +x "$GLSLANG_BIN"
+          echo "$(dirname "$GLSLANG_BIN")" >> "$GITHUB_PATH"
           rustup toolchain install stable --profile minimal --component rust-src
           rustup default stable
           rustup target add aarch64-apple-darwin
